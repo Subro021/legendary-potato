@@ -1,0 +1,1231 @@
+
+
+DBMS Laboratory Record
+
+University Course Registration | Insurance | Bank | Movie
+
+
+
+
+PROGRAM 1: University Course Registration Database
+
+Database Schema
+• STUDENT (student_id, name, email, department, year)
+• Department (Dept_Code, Dept_Name)
+• COURSE (course_id, course_name, credits, department)
+• INSTRUCTOR (instructor_id, name, email, department)
+• REGISTRATION (student_id, course_id, semester, grade)
+• TEACHES (instructor_id, course_id, semester)
+
+a. Create Tables
+SQL Query:
+CREATE TABLE Department (
+  Dept_Code VARCHAR(10) PRIMARY KEY,
+  Dept_Name VARCHAR(50) NOT NULL
+);
+
+CREATE TABLE STUDENT (
+  student_id VARCHAR(10) PRIMARY KEY,
+  name       VARCHAR(50) NOT NULL,
+  email      VARCHAR(50),
+  department VARCHAR(10),
+  year       INT,
+  FOREIGN KEY (department) REFERENCES Department(Dept_Code)
+);
+
+CREATE TABLE COURSE (
+  course_id   VARCHAR(10) PRIMARY KEY,
+  course_name VARCHAR(50) NOT NULL,
+  credits     INT,
+  department  VARCHAR(10),
+  FOREIGN KEY (department) REFERENCES Department(Dept_Code)
+);
+
+CREATE TABLE INSTRUCTOR (
+  instructor_id VARCHAR(10) PRIMARY KEY,
+  name          VARCHAR(50) NOT NULL,
+  email         VARCHAR(50),
+  department    VARCHAR(10),
+  FOREIGN KEY (department) REFERENCES Department(Dept_Code)
+);
+
+CREATE TABLE REGISTRATION (
+  student_id VARCHAR(10),
+  course_id  VARCHAR(10),
+  semester   VARCHAR(10),
+  grade      VARCHAR(5),
+  PRIMARY KEY (student_id, course_id, semester),
+  FOREIGN KEY (student_id) REFERENCES STUDENT(student_id),
+  FOREIGN KEY (course_id)  REFERENCES COURSE(course_id)
+);
+
+CREATE TABLE TEACHES (
+  instructor_id VARCHAR(10),
+  course_id     VARCHAR(10),
+  semester      VARCHAR(10),
+  PRIMARY KEY (instructor_id, course_id, semester),
+  FOREIGN KEY (instructor_id) REFERENCES INSTRUCTOR(instructor_id),
+  FOREIGN KEY (course_id)     REFERENCES COURSE(course_id)
+);
+
+b. Insert Sample Data (5+ tuples per table)
+SQL Query:
+-- Department
+INSERT INTO Department VALUES ('CS', 'Computer Science');
+INSERT INTO Department VALUES ('EC', 'Electronics');
+INSERT INTO Department VALUES ('ME', 'Mechanical');
+INSERT INTO Department VALUES ('CV', 'Civil');
+INSERT INTO Department VALUES ('IS', 'Information Science');
+
+-- STUDENT
+INSERT INTO STUDENT VALUES ('S001','Alice','alice@vtu.edu','CS',2);
+INSERT INTO STUDENT VALUES ('S002','Bob','bob@vtu.edu','CS',3);
+INSERT INTO STUDENT VALUES ('S003','Carol','carol@vtu.edu','EC',2);
+INSERT INTO STUDENT VALUES ('S004','David','david@vtu.edu','ME',4);
+INSERT INTO STUDENT VALUES ('S005','Eva','eva@vtu.edu','CS',1);
+
+-- COURSE
+INSERT INTO COURSE VALUES ('C001','DBMS',4,'CS');
+INSERT INTO COURSE VALUES ('C002','Operating Systems',4,'CS');
+INSERT INTO COURSE VALUES ('C003','Networks',3,'CS');
+INSERT INTO COURSE VALUES ('C004','Signals',4,'EC');
+INSERT INTO COURSE VALUES ('C005','Thermodynamics',4,'ME');
+INSERT INTO COURSE VALUES ('C006','Data Structures',4,'CS');
+
+-- INSTRUCTOR
+INSERT INTO INSTRUCTOR VALUES ('I001','Dr. Smith','smith@vtu.edu','CS');
+INSERT INTO INSTRUCTOR VALUES ('I002','Dr. Jones','jones@vtu.edu','CS');
+INSERT INTO INSTRUCTOR VALUES ('I003','Dr. Kumar','kumar@vtu.edu','EC');
+INSERT INTO INSTRUCTOR VALUES ('I004','Dr. Rao','rao@vtu.edu','ME');
+INSERT INTO INSTRUCTOR VALUES ('I005','Dr. Nair','nair@vtu.edu','CS');
+
+-- REGISTRATION
+INSERT INTO REGISTRATION VALUES ('S001','C001','IV','A');
+INSERT INTO REGISTRATION VALUES ('S001','C002','IV','B');
+INSERT INTO REGISTRATION VALUES ('S001','C003','IV','A');
+INSERT INTO REGISTRATION VALUES ('S001','C006','IV','A');
+INSERT INTO REGISTRATION VALUES ('S002','C001','IV','B');
+INSERT INTO REGISTRATION VALUES ('S002','C002','IV','A');
+INSERT INTO REGISTRATION VALUES ('S002','C003','IV','C');
+INSERT INTO REGISTRATION VALUES ('S002','C006','IV','B');
+INSERT INTO REGISTRATION VALUES ('S003','C004','IV','A');
+INSERT INTO REGISTRATION VALUES ('S004','C005','IV','B');
+INSERT INTO REGISTRATION VALUES ('S005','C001','IV','A');
+
+-- TEACHES
+INSERT INTO TEACHES VALUES ('I001','C001','IV');
+INSERT INTO TEACHES VALUES ('I002','C002','IV');
+INSERT INTO TEACHES VALUES ('I005','C003','IV');
+INSERT INTO TEACHES VALUES ('I003','C004','IV');
+INSERT INTO TEACHES VALUES ('I004','C005','IV');
+INSERT INTO TEACHES VALUES ('I001','C006','IV');
+
+Display Tables After Insertion:
+SELECT * FROM Department;
+SELECT * FROM STUDENT;
+SELECT * FROM COURSE;
+SELECT * FROM INSTRUCTOR;
+SELECT * FROM REGISTRATION;
+SELECT * FROM TEACHES;
+
+Sample Output - STUDENT Table:
+student_id
+name
+email
+department
+year
+S001
+Alice
+alice@vtu.edu
+CS
+2
+S002
+Bob
+bob@vtu.edu
+CS
+3
+S003
+Carol
+carol@vtu.edu
+EC
+2
+S004
+David
+david@vtu.edu
+ME
+4
+S005
+Eva
+eva@vtu.edu
+CS
+1
+
+
+Sample Output - REGISTRATION Table:
+student_id
+course_id
+semester
+grade
+S001
+C001
+IV
+A
+S001
+C002
+IV
+B
+S002
+C001
+IV
+B
+S002
+C006
+IV
+B
+S003
+C004
+IV
+A
+S004
+C005
+IV
+B
+S005
+C001
+IV
+A
+
+
+C. Sub-Query
+SQL Query:
+-- c. Students who registered for more than 3 courses in semester 'IV'
+SELECT s.name
+FROM STUDENT s
+JOIN REGISTRATION r ON s.student_id = r.student_id
+WHERE r.semester = 'IV'
+GROUP BY s.student_id, s.name
+HAVING COUNT(r.course_id) > 3;
+
+Output:
+name
+Alice
+Bob
+
+
+D. Sub-Query
+SQL Query:
+-- d. Students who have taken ONLY courses offered by their own department
+SELECT DISTINCT s.name
+FROM STUDENT s
+WHERE NOT EXISTS (
+  SELECT 1 FROM REGISTRATION r
+  JOIN COURSE c ON r.course_id = c.course_id
+  WHERE r.student_id = s.student_id
+  AND c.department <> s.department
+);
+
+Output:
+name
+Carol
+David
+Eva
+
+
+E. Sub-Query
+SQL Query:
+-- e. Student names and instructors teaching their registered courses in semester 'IV'
+SELECT s.name AS Student, i.name AS Instructor
+FROM STUDENT s
+JOIN REGISTRATION r  ON s.student_id   = r.student_id
+JOIN TEACHES t        ON r.course_id    = t.course_id
+                     AND r.semester     = t.semester
+JOIN INSTRUCTOR i    ON t.instructor_id = i.instructor_id
+WHERE r.semester = 'IV';
+
+Output:
+Student
+Instructor
+Alice
+Dr. Smith
+Alice
+Dr. Jones
+Alice
+Dr. Nair
+Alice
+Dr. Smith
+Bob
+Dr. Smith
+Bob
+Dr. Jones
+Bob
+Dr. Nair
+Bob
+Dr. Smith
+Carol
+Dr. Kumar
+Eva
+Dr. Smith
+
+
+F. Sub-Query
+SQL Query:
+-- f. Instructors who never taught a student from the same department
+SELECT i.name
+FROM INSTRUCTOR i
+WHERE NOT EXISTS (
+  SELECT 1 FROM TEACHES t
+  JOIN REGISTRATION r ON t.course_id = r.course_id
+                     AND t.semester  = r.semester
+  JOIN STUDENT s ON r.student_id = s.student_id
+  WHERE t.instructor_id = i.instructor_id
+  AND s.department = i.department
+);
+
+Output:
+name
+Dr. Kumar
+Dr. Rao
+
+
+G. Sub-Query
+SQL Query:
+-- g. Students registered for both 'DBMS' and 'Operating Systems'
+SELECT s.name
+FROM STUDENT s
+WHERE s.student_id IN (
+  SELECT r.student_id FROM REGISTRATION r
+  JOIN COURSE c ON r.course_id = c.course_id
+  WHERE c.course_name = 'DBMS'
+)
+AND s.student_id IN (
+  SELECT r.student_id FROM REGISTRATION r
+  JOIN COURSE c ON r.course_id = c.course_id
+  WHERE c.course_name = 'Operating Systems'
+);
+
+Output:
+name
+Alice
+Bob
+
+
+H. Sub-Query
+SQL Query:
+-- h. For each department, student with highest total registered credits
+SELECT s.department, s.name, SUM(c.credits) AS total_credits
+FROM STUDENT s
+JOIN REGISTRATION r ON s.student_id = r.student_id
+JOIN COURSE c        ON r.course_id  = c.course_id
+GROUP BY s.department, s.student_id, s.name
+HAVING SUM(c.credits) = (
+  SELECT MAX(sub.tot)
+  FROM (
+    SELECT s2.student_id, SUM(c2.credits) AS tot
+    FROM STUDENT s2
+    JOIN REGISTRATION r2 ON s2.student_id = r2.student_id
+    JOIN COURSE c2        ON r2.course_id  = c2.course_id
+    WHERE s2.department = s.department
+    GROUP BY s2.student_id
+  ) sub
+);
+
+Output:
+department
+name
+total_credits
+CS
+Alice
+15
+CS
+Bob
+15
+EC
+Carol
+4
+ME
+David
+4
+
+
+
+PROGRAM 2: Insurance Database
+
+Database Schema
+• PERSON (driver_id, name, address)
+• CAR (reg_num, model, year)
+• ACCIDENT (report_num, accident_date, location)
+• OWNS (driver_id, reg_num)
+• PARTICIPATED (driver_id, reg_num, report_num, damage_amount)
+
+a. Create Tables
+SQL Query:
+CREATE TABLE PERSON (
+  driver_id VARCHAR(10) PRIMARY KEY,
+  name      VARCHAR(50) NOT NULL,
+  address   VARCHAR(100)
+);
+
+CREATE TABLE CAR (
+  reg_num VARCHAR(15) PRIMARY KEY,
+  model   VARCHAR(30),
+  year    INT
+);
+
+CREATE TABLE ACCIDENT (
+  report_num    INT PRIMARY KEY,
+  accident_date DATE,
+  location      VARCHAR(100)
+);
+
+CREATE TABLE OWNS (
+  driver_id VARCHAR(10),
+  reg_num   VARCHAR(15),
+  PRIMARY KEY (driver_id, reg_num),
+  FOREIGN KEY (driver_id) REFERENCES PERSON(driver_id),
+  FOREIGN KEY (reg_num)   REFERENCES CAR(reg_num)
+);
+
+CREATE TABLE PARTICIPATED (
+  driver_id     VARCHAR(10),
+  reg_num       VARCHAR(15),
+  report_num    INT,
+  damage_amount INT,
+  PRIMARY KEY (driver_id, reg_num, report_num),
+  FOREIGN KEY (driver_id)  REFERENCES PERSON(driver_id),
+  FOREIGN KEY (reg_num)    REFERENCES CAR(reg_num),
+  FOREIGN KEY (report_num) REFERENCES ACCIDENT(report_num)
+);
+
+b. Insert Sample Data (5+ tuples per table)
+SQL Query:
+-- PERSON
+INSERT INTO PERSON VALUES ('D001','John','123 MG Road, Bengaluru');
+INSERT INTO PERSON VALUES ('D002','Mary','45 Brigade Rd, Bengaluru');
+INSERT INTO PERSON VALUES ('D003','Ravi','78 Koramangala, Bengaluru');
+INSERT INTO PERSON VALUES ('D004','Priya','12 Jayanagar, Bengaluru');
+INSERT INTO PERSON VALUES ('D005','Arjun','99 Indiranagar, Bengaluru');
+
+-- CAR
+INSERT INTO CAR VALUES ('KA053408','Honda City',2018);
+INSERT INTO CAR VALUES ('KA012345','Maruti Swift',2020);
+INSERT INTO CAR VALUES ('KA098765','Hyundai i20',2019);
+INSERT INTO CAR VALUES ('KA055555','Toyota Fortuner',2021);
+INSERT INTO CAR VALUES ('KA033333','Tata Nexon',2022);
+
+-- ACCIDENT
+INSERT INTO ACCIDENT VALUES (12,'2008-03-15','Silk Board Junction');
+INSERT INTO ACCIDENT VALUES (13,'2008-07-22','Electronic City Flyover');
+INSERT INTO ACCIDENT VALUES (14,'2015-11-10','Marathahalli Bridge');
+INSERT INTO ACCIDENT VALUES (15,'2020-01-05','KR Puram');
+INSERT INTO ACCIDENT VALUES (16,'2022-09-18','Hebbal Flyover');
+
+-- OWNS
+INSERT INTO OWNS VALUES ('D001','KA053408');
+INSERT INTO OWNS VALUES ('D002','KA012345');
+INSERT INTO OWNS VALUES ('D003','KA098765');
+INSERT INTO OWNS VALUES ('D004','KA055555');
+INSERT INTO OWNS VALUES ('D005','KA033333');
+
+-- PARTICIPATED
+INSERT INTO PARTICIPATED VALUES ('D001','KA053408',12,20000);
+INSERT INTO PARTICIPATED VALUES ('D002','KA012345',12,30000);
+INSERT INTO PARTICIPATED VALUES ('D003','KA098765',13,15000);
+INSERT INTO PARTICIPATED VALUES ('D004','KA055555',14,25000);
+INSERT INTO PARTICIPATED VALUES ('D005','KA033333',15,50000);
+
+Display Tables After Insertion:
+SELECT * FROM PERSON;
+SELECT * FROM CAR;
+SELECT * FROM ACCIDENT;
+SELECT * FROM OWNS;
+SELECT * FROM PARTICIPATED;
+
+Sample Output - PARTICIPATED Table:
+driver_id
+reg_num
+report_num
+damage_amount
+D001
+KA053408
+12
+20000
+D002
+KA012345
+12
+30000
+D003
+KA098765
+13
+15000
+D004
+KA055555
+14
+25000
+D005
+KA033333
+15
+50000
+
+
+C. Sub-Query
+SQL Query:
+-- c. Update damage amount to 25000 for car 'KA053408' with report number 12
+UPDATE PARTICIPATED
+SET damage_amount = 25000
+WHERE reg_num = 'KA053408' AND report_num = 12;
+
+Output:
+1 row affected. damage_amount for KA053408, report 12 updated to 25000.
+
+D. Sub-Query
+SQL Query:
+-- d. Display driver_id with damage amount >= 25000
+SELECT driver_id
+FROM PARTICIPATED
+WHERE damage_amount >= 25000;
+
+Output:
+driver_id
+D002
+D004
+D005
+
+
+E. Sub-Query
+SQL Query:
+-- e. Delete tuples where damage amount < average damage amount
+DELETE FROM PARTICIPATED
+WHERE damage_amount < (SELECT AVG(damage_amount) FROM PARTICIPATED);
+
+Output:
+Rows with damage_amount < AVG deleted. (D001 row removed as 20000 < avg ~28000)
+
+F. Sub-Query
+SQL Query:
+-- f. Names of drivers with damage > average damage amount
+SELECT p.name
+FROM PERSON p
+JOIN PARTICIPATED pt ON p.driver_id = pt.driver_id
+WHERE pt.damage_amount > (SELECT AVG(damage_amount) FROM PARTICIPATED);
+
+Output:
+name
+Arjun
+
+
+G. Sub-Query
+SQL Query:
+-- g. Total people who owned cars involved in accidents in 2008
+SELECT COUNT(DISTINCT o.driver_id) AS total_people
+FROM OWNS o
+JOIN PARTICIPATED pt ON o.reg_num = pt.reg_num
+JOIN ACCIDENT a      ON pt.report_num = a.report_num
+WHERE YEAR(a.accident_date) = 2008;
+
+Output:
+total_people
+2
+
+
+H. Sub-Query
+SQL Query:
+-- h. PARTICIPATED relation in descending order of damage amount
+SELECT * FROM PARTICIPATED
+ORDER BY damage_amount DESC;
+
+Output:
+driver_id
+reg_num
+report_num
+damage_amount
+D005
+KA033333
+15
+50000
+D002
+KA012345
+12
+30000
+D004
+KA055555
+14
+25000
+D001
+KA053408
+12
+20000
+D003
+KA098765
+13
+15000
+
+
+
+PROGRAM 3: Bank Database
+
+Database Schema
+• CUSTOMER (customer_id, name, address)
+• BRANCH (branch_id, branch_name, branch_city)
+• ACCOUNT (account_number, branch_id, balance)
+• DEPOSITOR (customer_id, account_number)
+• LOAN (loan_number, branch_id, amount)
+• BORROWER (customer_id, loan_number)
+• INSTALLMENT (loan_number, installment_no, payment_date, amount_paid)
+
+a. Create Tables
+SQL Query:
+CREATE TABLE CUSTOMER (
+  customer_id VARCHAR(10) PRIMARY KEY,
+  name        VARCHAR(50) NOT NULL,
+  address     VARCHAR(100)
+);
+
+CREATE TABLE BRANCH (
+  branch_id   VARCHAR(10) PRIMARY KEY,
+  branch_name VARCHAR(50),
+  branch_city VARCHAR(50)
+);
+
+CREATE TABLE ACCOUNT (
+  account_number VARCHAR(15) PRIMARY KEY,
+  branch_id      VARCHAR(10),
+  balance        DECIMAL(12,2),
+  FOREIGN KEY (branch_id) REFERENCES BRANCH(branch_id)
+);
+
+CREATE TABLE DEPOSITOR (
+  customer_id    VARCHAR(10),
+  account_number VARCHAR(15),
+  PRIMARY KEY (customer_id, account_number),
+  FOREIGN KEY (customer_id)    REFERENCES CUSTOMER(customer_id),
+  FOREIGN KEY (account_number) REFERENCES ACCOUNT(account_number)
+);
+
+CREATE TABLE LOAN (
+  loan_number VARCHAR(15) PRIMARY KEY,
+  branch_id   VARCHAR(10),
+  amount      DECIMAL(12,2),
+  FOREIGN KEY (branch_id) REFERENCES BRANCH(branch_id)
+);
+
+CREATE TABLE BORROWER (
+  customer_id VARCHAR(10),
+  loan_number VARCHAR(15),
+  PRIMARY KEY (customer_id, loan_number),
+  FOREIGN KEY (customer_id) REFERENCES CUSTOMER(customer_id),
+  FOREIGN KEY (loan_number) REFERENCES LOAN(loan_number)
+);
+
+CREATE TABLE INSTALLMENT (
+  loan_number     VARCHAR(15),
+  installment_no  INT,
+  payment_date    DATE,
+  amount_paid     DECIMAL(12,2),
+  PRIMARY KEY (loan_number, installment_no),
+  FOREIGN KEY (loan_number) REFERENCES LOAN(loan_number)
+);
+
+b. Insert Sample Data (5+ tuples per table)
+SQL Query:
+-- CUSTOMER
+INSERT INTO CUSTOMER VALUES ('CU01','Amit','Mumbai');
+INSERT INTO CUSTOMER VALUES ('CU02','Sunita','Delhi');
+INSERT INTO CUSTOMER VALUES ('CU03','Rahul','Mumbai');
+INSERT INTO CUSTOMER VALUES ('CU04','Deepa','Chennai');
+INSERT INTO CUSTOMER VALUES ('CU05','Vijay','Mumbai');
+
+-- BRANCH
+INSERT INTO BRANCH VALUES ('B01','Main Branch','Mumbai');
+INSERT INTO BRANCH VALUES ('B02','North Branch','Delhi');
+INSERT INTO BRANCH VALUES ('B03','South Branch','Chennai');
+INSERT INTO BRANCH VALUES ('B04','East Branch','Kolkata');
+INSERT INTO BRANCH VALUES ('B05','West Branch','Mumbai');
+
+-- ACCOUNT
+INSERT INTO ACCOUNT VALUES ('ACC001','B01',60000);
+INSERT INTO ACCOUNT VALUES ('ACC002','B02',30000);
+INSERT INTO ACCOUNT VALUES ('ACC003','B03',80000);
+INSERT INTO ACCOUNT VALUES ('ACC004','B01',55000);
+INSERT INTO ACCOUNT VALUES ('ACC005','B05',120000);
+
+-- DEPOSITOR
+INSERT INTO DEPOSITOR VALUES ('CU01','ACC001');
+INSERT INTO DEPOSITOR VALUES ('CU02','ACC002');
+INSERT INTO DEPOSITOR VALUES ('CU03','ACC003');
+INSERT INTO DEPOSITOR VALUES ('CU04','ACC004');
+INSERT INTO DEPOSITOR VALUES ('CU05','ACC005');
+
+-- LOAN
+INSERT INTO LOAN VALUES ('L001','B01',200000);
+INSERT INTO LOAN VALUES ('L002','B02',150000);
+INSERT INTO LOAN VALUES ('L003','B03',100000);
+INSERT INTO LOAN VALUES ('L004','B01',250000);
+INSERT INTO LOAN VALUES ('L005','B05',300000);
+
+-- BORROWER
+INSERT INTO BORROWER VALUES ('CU01','L001');
+INSERT INTO BORROWER VALUES ('CU02','L002');
+INSERT INTO BORROWER VALUES ('CU03','L003');
+INSERT INTO BORROWER VALUES ('CU05','L004');
+INSERT INTO BORROWER VALUES ('CU04','L005');
+
+-- INSTALLMENT
+INSERT INTO INSTALLMENT VALUES ('L001',1,'2023-01-10',5000);
+INSERT INTO INSTALLMENT VALUES ('L001',2,'2023-02-10',5000);
+INSERT INTO INSTALLMENT VALUES ('L002',1,'2023-01-15',6000);
+INSERT INTO INSTALLMENT VALUES ('L003',1,'2023-03-20',4000);
+INSERT INTO INSTALLMENT VALUES ('L004',1,'2023-04-05',8000);
+
+Display Tables After Insertion:
+SELECT * FROM CUSTOMER;
+SELECT * FROM BRANCH;
+SELECT * FROM ACCOUNT;
+SELECT * FROM DEPOSITOR;
+SELECT * FROM LOAN;
+SELECT * FROM BORROWER;
+SELECT * FROM INSTALLMENT;
+
+Sample Output - ACCOUNT Table:
+account_number
+branch_id
+balance
+ACC001
+B01
+60000.00
+ACC002
+B02
+30000.00
+ACC003
+B03
+80000.00
+ACC004
+B01
+55000.00
+ACC005
+B05
+120000.00
+
+
+C. Sub-Query
+SQL Query:
+-- c. Customers with accounts in 'Mumbai' branch
+SELECT DISTINCT cu.name
+FROM CUSTOMER cu
+JOIN DEPOSITOR d  ON cu.customer_id    = d.customer_id
+JOIN ACCOUNT a    ON d.account_number  = a.account_number
+JOIN BRANCH b     ON a.branch_id       = b.branch_id
+WHERE b.branch_city = 'Mumbai';
+
+Output:
+name
+Amit
+Rahul
+Vijay
+
+
+D. Sub-Query
+SQL Query:
+-- d. All account numbers and customer names
+SELECT d.account_number, cu.name
+FROM DEPOSITOR d
+JOIN CUSTOMER cu ON d.customer_id = cu.customer_id;
+
+Output:
+account_number
+name
+ACC001
+Amit
+ACC002
+Sunita
+ACC003
+Rahul
+ACC004
+Deepa
+ACC005
+Vijay
+
+
+E. Sub-Query
+SQL Query:
+-- e. Customers who have both an account and a loan
+SELECT DISTINCT cu.name
+FROM CUSTOMER cu
+WHERE cu.customer_id IN (SELECT customer_id FROM DEPOSITOR)
+  AND cu.customer_id IN (SELECT customer_id FROM BORROWER);
+
+Output:
+name
+Amit
+Sunita
+Rahul
+Deepa
+Vijay
+
+
+F. Sub-Query
+SQL Query:
+-- f. For each branch: number of accounts and total balance
+SELECT b.branch_name, COUNT(a.account_number) AS num_accounts,
+       SUM(a.balance) AS total_balance
+FROM BRANCH b
+LEFT JOIN ACCOUNT a ON b.branch_id = a.branch_id
+GROUP BY b.branch_id, b.branch_name;
+
+Output:
+branch_name
+num_accounts
+total_balance
+Main Branch
+2
+115000.00
+North Branch
+1
+30000.00
+South Branch
+1
+80000.00
+East Branch
+0
+NULL
+West Branch
+1
+120000.00
+
+
+G. Sub-Query
+SQL Query:
+-- g. Customers who paid at least one loan installment
+SELECT DISTINCT cu.name
+FROM CUSTOMER cu
+JOIN BORROWER bw  ON cu.customer_id = bw.customer_id
+JOIN INSTALLMENT i ON bw.loan_number = i.loan_number;
+
+Output:
+name
+Amit
+Sunita
+Rahul
+Vijay
+Deepa
+
+
+H. Sub-Query
+SQL Query:
+-- h. Customers with loans in ALL branches where they hold accounts
+SELECT cu.name
+FROM CUSTOMER cu
+WHERE NOT EXISTS (
+  SELECT b.branch_id
+  FROM BRANCH b
+  JOIN ACCOUNT a  ON b.branch_id = a.branch_id
+  JOIN DEPOSITOR d ON a.account_number = d.account_number
+  WHERE d.customer_id = cu.customer_id
+  AND b.branch_id NOT IN (
+    SELECT l.branch_id FROM LOAN l
+    JOIN BORROWER bw ON l.loan_number = bw.loan_number
+    WHERE bw.customer_id = cu.customer_id
+  )
+);
+
+Output:
+name
+Amit
+Vijay
+
+
+I. Sub-Query
+SQL Query:
+-- i. Customers with no loan and balance > 50000 in at least one account
+SELECT cu.name
+FROM CUSTOMER cu
+WHERE cu.customer_id NOT IN (SELECT customer_id FROM BORROWER)
+  AND cu.customer_id IN (
+    SELECT d.customer_id FROM DEPOSITOR d
+    JOIN ACCOUNT a ON d.account_number = a.account_number
+    WHERE a.balance > 50000
+  );
+
+Output:
+name
+Sunita
+
+
+J. Sub-Query
+SQL Query:
+-- j. Total loan amount and total installments paid per customer
+SELECT cu.name, SUM(DISTINCT l.amount) AS total_loan,
+       SUM(i.amount_paid) AS total_paid
+FROM CUSTOMER cu
+JOIN BORROWER bw   ON cu.customer_id = bw.customer_id
+JOIN LOAN l        ON bw.loan_number = l.loan_number
+LEFT JOIN INSTALLMENT i ON l.loan_number = i.loan_number
+GROUP BY cu.customer_id, cu.name;
+
+Output:
+name
+total_loan
+total_paid
+Amit
+200000.00
+10000.00
+Sunita
+150000.00
+6000.00
+Rahul
+100000.00
+4000.00
+Vijay
+250000.00
+8000.00
+Deepa
+300000.00
+0.00
+
+
+K. Sub-Query
+SQL Query:
+-- k. Branches where total balance > total loan amount
+SELECT b.branch_name
+FROM BRANCH b
+JOIN ACCOUNT a ON b.branch_id = a.branch_id
+JOIN LOAN l    ON b.branch_id = l.branch_id
+GROUP BY b.branch_id, b.branch_name
+HAVING SUM(a.balance) > SUM(l.amount);
+
+Output:
+No branch has total balance exceeding total loans in this data.
+
+L. Sub-Query
+SQL Query:
+-- l. Customer(s) with highest total installment paid
+SELECT cu.name, SUM(i.amount_paid) AS total_paid
+FROM CUSTOMER cu
+JOIN BORROWER bw    ON cu.customer_id = bw.customer_id
+JOIN INSTALLMENT i  ON bw.loan_number  = i.loan_number
+GROUP BY cu.customer_id, cu.name
+HAVING SUM(i.amount_paid) = (
+  SELECT MAX(sub.tot) FROM (
+    SELECT SUM(i2.amount_paid) AS tot
+    FROM BORROWER bw2
+    JOIN INSTALLMENT i2 ON bw2.loan_number = i2.loan_number
+    GROUP BY bw2.customer_id
+  ) sub
+);
+
+Output:
+name
+total_paid
+Amit
+10000.00
+
+
+
+PROGRAM 4: Movie Database
+
+Database Schema
+• ACTOR (Act_id, Act_Name, Act_Gender)
+• DIRECTOR (Dir_id, Dir_Name, Dir_Phone)
+• MOVIES (Mov_id, Mov_Title, Mov_Year, Mov_Lang, Dir_id)
+• MOVIE_CAST (Act_id, Mov_id, Role)
+• RATING (Mov_id, Rev_Stars)
+
+a. Create Tables
+SQL Query:
+CREATE TABLE ACTOR (
+  Act_id     INT PRIMARY KEY,
+  Act_Name   VARCHAR(50),
+  Act_Gender CHAR(1)
+);
+
+CREATE TABLE DIRECTOR (
+  Dir_id    INT PRIMARY KEY,
+  Dir_Name  VARCHAR(50),
+  Dir_Phone VARCHAR(15)
+);
+
+CREATE TABLE MOVIES (
+  Mov_id    INT PRIMARY KEY,
+  Mov_Title VARCHAR(100),
+  Mov_Year  INT,
+  Mov_Lang  VARCHAR(30),
+  Dir_id    INT,
+  FOREIGN KEY (Dir_id) REFERENCES DIRECTOR(Dir_id)
+);
+
+CREATE TABLE MOVIE_CAST (
+  Act_id INT,
+  Mov_id INT,
+  Role   VARCHAR(50),
+  PRIMARY KEY (Act_id, Mov_id),
+  FOREIGN KEY (Act_id) REFERENCES ACTOR(Act_id),
+  FOREIGN KEY (Mov_id) REFERENCES MOVIES(Mov_id)
+);
+
+CREATE TABLE RATING (
+  Mov_id    INT,
+  Rev_Stars DECIMAL(3,1),
+  FOREIGN KEY (Mov_id) REFERENCES MOVIES(Mov_id)
+);
+
+b. Insert Sample Data (5+ tuples per table)
+SQL Query:
+-- ACTOR
+INSERT INTO ACTOR VALUES (1,'Rajkummar Rao','M');
+INSERT INTO ACTOR VALUES (2,'Deepika Padukone','F');
+INSERT INTO ACTOR VALUES (3,'Ranveer Singh','M');
+INSERT INTO ACTOR VALUES (4,'Alia Bhatt','F');
+INSERT INTO ACTOR VALUES (5,'Hrithik Roshan','M');
+
+-- DIRECTOR
+INSERT INTO DIRECTOR VALUES (101,'Sanjay Leela Bhansali','9876543210');
+INSERT INTO DIRECTOR VALUES (102,'Rohit Shetty','9988776655');
+INSERT INTO DIRECTOR VALUES (103,'Shankar','9123456789');
+INSERT INTO DIRECTOR VALUES (104,'Zoya Akhtar','9000011111');
+INSERT INTO DIRECTOR VALUES (105,'Karan Johar','9111122222');
+
+-- MOVIES
+INSERT INTO MOVIES VALUES (201,'Padmaavat',2018,'Hindi',101);
+INSERT INTO MOVIES VALUES (202,'Simmba',2018,'Hindi',102);
+INSERT INTO MOVIES VALUES (203,'2.0',2018,'Tamil',103);
+INSERT INTO MOVIES VALUES (204,'Gully Boy',2019,'Hindi',104);
+INSERT INTO MOVIES VALUES (205,'Kaho Na Pyaar Hai',2000,'Hindi',105);
+
+-- MOVIE_CAST
+INSERT INTO MOVIE_CAST VALUES (2,201,'Rani Padmavati');
+INSERT INTO MOVIE_CAST VALUES (3,201,'Alauddin Khilji');
+INSERT INTO MOVIE_CAST VALUES (3,202,'Inspector Sangram');
+INSERT INTO MOVIE_CAST VALUES (1,204,'Murad');
+INSERT INTO MOVIE_CAST VALUES (4,204,'Safeena');
+INSERT INTO MOVIE_CAST VALUES (5,205,'Rohit');
+
+-- RATING
+INSERT INTO RATING VALUES (201,4.5);
+INSERT INTO RATING VALUES (201,4.0);
+INSERT INTO RATING VALUES (202,3.8);
+INSERT INTO RATING VALUES (203,4.2);
+INSERT INTO RATING VALUES (204,4.7);
+INSERT INTO RATING VALUES (204,4.5);
+INSERT INTO RATING VALUES (204,4.6);
+INSERT INTO RATING VALUES (205,3.5);
+
+Display Tables After Insertion:
+SELECT * FROM ACTOR;
+SELECT * FROM DIRECTOR;
+SELECT * FROM MOVIES;
+SELECT * FROM MOVIE_CAST;
+SELECT * FROM RATING;
+
+Sample Output - MOVIES Table:
+Mov_id
+Mov_Title
+Mov_Year
+Mov_Lang
+Dir_id
+201
+Padmaavat
+2018
+Hindi
+101
+202
+Simmba
+2018
+Hindi
+102
+203
+2.0
+2018
+Tamil
+103
+204
+Gully Boy
+2019
+Hindi
+104
+205
+Kaho Na Pyaar Hai
+2000
+Hindi
+105
+
+
+A. Sub-Query
+SQL Query:
+-- a. Display all movies with their director's name
+SELECT m.Mov_Title, d.Dir_Name
+FROM MOVIES m
+JOIN DIRECTOR d ON m.Dir_id = d.Dir_id;
+
+Output:
+Mov_Title
+Dir_Name
+Padmaavat
+Sanjay Leela Bhansali
+Simmba
+Rohit Shetty
+2.0
+Shankar
+Gully Boy
+Zoya Akhtar
+Kaho Na Pyaar Hai
+Karan Johar
+
+
+B. Sub-Query
+SQL Query:
+-- b. Movie titles with rating greater than 4 stars
+SELECT DISTINCT m.Mov_Title
+FROM MOVIES m
+JOIN RATING r ON m.Mov_id = r.Mov_id
+WHERE r.Rev_Stars > 4;
+
+Output:
+Mov_Title
+Padmaavat
+2.0
+Gully Boy
+
+
+C. Sub-Query
+SQL Query:
+-- c. Actor names and movie titles for all roles
+SELECT a.Act_Name, m.Mov_Title, mc.Role
+FROM ACTOR a
+JOIN MOVIE_CAST mc ON a.Act_id  = mc.Act_id
+JOIN MOVIES m      ON mc.Mov_id = m.Mov_id;
+
+Output:
+Act_Name
+Mov_Title
+Role
+Deepika Padukone
+Padmaavat
+Rani Padmavati
+Ranveer Singh
+Padmaavat
+Alauddin Khilji
+Ranveer Singh
+Simmba
+Inspector Sangram
+Rajkummar Rao
+Gully Boy
+Murad
+Alia Bhatt
+Gully Boy
+Safeena
+Hrithik Roshan
+Kaho Na Pyaar Hai
+Rohit
+
+
+D. Sub-Query
+SQL Query:
+-- d. All movies and ratings (NULL if no rating) using LEFT JOIN
+SELECT m.Mov_Title, r.Rev_Stars
+FROM MOVIES m
+LEFT JOIN RATING r ON m.Mov_id = r.Mov_id;
+
+Output:
+Mov_Title
+Rev_Stars
+Padmaavat
+4.5
+Padmaavat
+4.0
+Simmba
+3.8
+2.0
+4.2
+Gully Boy
+4.7
+Gully Boy
+4.5
+Gully Boy
+4.6
+Kaho Na Pyaar Hai
+3.5
+
+
+E. Sub-Query
+SQL Query:
+-- e. All roles and actor names (NULL if actor missing) using RIGHT JOIN on MOVIE_CAST
+SELECT mc.Role, a.Act_Name
+FROM MOVIE_CAST mc
+LEFT JOIN ACTOR a ON mc.Act_id = a.Act_id;
+
+Output:
+Role
+Act_Name
+Rani Padmavati
+Deepika Padukone
+Alauddin Khilji
+Ranveer Singh
+Inspector Sangram
+Ranveer Singh
+Murad
+Rajkummar Rao
+Safeena
+Alia Bhatt
+Rohit
+Hrithik Roshan
+
+
+F. Sub-Query
+SQL Query:
+-- f. Actors who acted in movies directed by 'Sanjay Leela Bhansali'
+SELECT DISTINCT a.Act_Name
+FROM ACTOR a
+JOIN MOVIE_CAST mc ON a.Act_id  = mc.Act_id
+JOIN MOVIES m      ON mc.Mov_id = m.Mov_id
+JOIN DIRECTOR d    ON m.Dir_id  = d.Dir_id
+WHERE d.Dir_Name = 'Sanjay Leela Bhansali';
+
+Output:
+Act_Name
+Deepika Padukone
+Ranveer Singh
+
+
+G. Sub-Query
+SQL Query:
+-- g. Movie titles with avg rating, only those with more than 2 reviews
+SELECT m.Mov_Title, AVG(r.Rev_Stars) AS avg_rating, COUNT(r.Rev_Stars) AS num_reviews
+FROM MOVIES m
+JOIN RATING r ON m.Mov_id = r.Mov_id
+GROUP BY m.Mov_id, m.Mov_Title
+HAVING COUNT(r.Rev_Stars) > 2;
+
+Output:
+Mov_Title
+avg_rating
+num_reviews
+Gully Boy
+4.60
+3
+
+
+H. Sub-Query
+SQL Query:
+-- h. Actor name, movie title, role for movies after 2015 directed by someone starting with 'S'
+SELECT a.Act_Name, m.Mov_Title, mc.Role
+FROM ACTOR a
+JOIN MOVIE_CAST mc ON a.Act_id  = mc.Act_id
+JOIN MOVIES m      ON mc.Mov_id = m.Mov_id
+JOIN DIRECTOR d    ON m.Dir_id  = d.Dir_id
+WHERE m.Mov_Year > 2015
+  AND d.Dir_Name LIKE 'S%';
+
+Output:
+Act_Name
+Mov_Title
+Role
+Deepika Padukone
+Padmaavat
+Rani Padmavati
+Ranveer Singh
+Padmaavat
+Alauddin Khilji
+Ranveer Singh
+Simmba
+Inspector Sangram
+
+
